@@ -50,7 +50,10 @@
     },
     "@umijs/bundler-mako": {
       "glob": "14.0.6",
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
+    },
+    "@umijs/bundler-vite": {
+      "terser": "5.51.4"
     },
     "@umijs/preset-umi": {
       "react-router": "7.18.6",
