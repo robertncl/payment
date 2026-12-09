@@ -51,11 +51,6 @@ public class OutboxEvent {
         this.createdAt = now;
     }
 
-    public void markPublished(Instant at) {
-        this.publishedAt = at;
-        this.attempts++;
-    }
-
     public Long getId() {
         return id;
     }
@@ -82,5 +77,10 @@ public class OutboxEvent {
 
     public Instant getPublishedAt() {
         return publishedAt;
+    }
+
+    /** Times this row was marked published (set by the relay's bulk UPDATE). */
+    public int getAttempts() {
+        return attempts;
     }
 }
