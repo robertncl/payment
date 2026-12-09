@@ -81,6 +81,20 @@ class RiskCheckServiceTest {
     }
 
     @Test
+    void payerDenylistTakesPrecedenceOverMerchant() {
+        RiskDecision decision = service().assess(request("payer-denylisted", "merchant-denylisted", "100.0000"));
+        assertFalse(decision.isApproved());
+        assertEquals(RiskDecision.REASON_DENYLISTED_PAYER, decision.getReasonCode());
+    }
+
+    @Test
+    void denylistMatchIsPerSubjectType() {
+        // a payer id that happens to equal a denylisted MERCHANT id is not a payer hit
+        RiskDecision decision = service().assess(request("merchant-denylisted", "merchant-ok", "100.0000"));
+        assertTrue(decision.isApproved());
+    }
+
+    @Test
     void unknownCorridorIsDeclined() {
         RiskAssessRequest thb = new RiskAssessRequest(
                 "pay_" + UUID.randomUUID(), "payer-ok", "merchant-ok", "THB", "MYR", new BigDecimal("10.0000"));

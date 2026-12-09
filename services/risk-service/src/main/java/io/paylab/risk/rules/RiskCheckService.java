@@ -7,8 +7,10 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -53,10 +55,11 @@ public class RiskCheckService {
 
     /** Runs the rule pipeline; does not persist anything. */
     private RiskDecision evaluate(RiskAssessRequest request) {
-        if (isDenylisted("PAYER", request.getPayerId())) {
+        Set<String> denylisted = denylistedSubjectTypes(request.getPayerId(), request.getMerchantId());
+        if (denylisted.contains("PAYER")) {
             return declined(RiskDecision.REASON_DENYLISTED_PAYER, "payer " + request.getPayerId());
         }
-        if (isDenylisted("MERCHANT", request.getMerchantId())) {
+        if (denylisted.contains("MERCHANT")) {
             return declined(RiskDecision.REASON_DENYLISTED_MERCHANT, "merchant " + request.getMerchantId());
         }
 
@@ -82,13 +85,18 @@ public class RiskCheckService {
         return new RiskDecision(true, RiskDecision.REASON_APPROVED, null);
     }
 
-    private boolean isDenylisted(String subjectType, String subjectId) {
-        Integer hits = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM denylist WHERE subject_type = ? AND subject_id = ?",
-                Integer.class,
-                subjectType,
-                subjectId);
-        return hits != null && hits > 0;
+    /**
+     * Which of the two parties are denylisted, in one round trip instead of one per party.
+     * Both branches are primary-key lookups on (subject_type, subject_id). The caller keeps
+     * the payer-before-merchant precedence.
+     */
+    private Set<String> denylistedSubjectTypes(String payerId, String merchantId) {
+        return new HashSet<>(jdbc.queryForList(
+                "SELECT subject_type FROM denylist WHERE (subject_type = 'PAYER' AND subject_id = ?)"
+                        + " OR (subject_type = 'MERCHANT' AND subject_id = ?)",
+                String.class,
+                payerId,
+                merchantId));
     }
 
     private Optional<BigDecimal> corridorCap(String sourceCurrency, String targetCurrency) {
