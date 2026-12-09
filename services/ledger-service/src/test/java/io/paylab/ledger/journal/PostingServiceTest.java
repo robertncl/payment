@@ -128,6 +128,46 @@ class PostingServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service().postCapture(nullAmount));
     }
 
+    /**
+     * The ledger is the book of record: a malformed command must be refused before any write,
+     * not booked against "payer:null" or failed half-way by a column constraint.
+     */
+    @Test
+    void malformedCaptureCommandsAreRejectedBeforeAnyWrite() {
+        List<java.util.function.Consumer<CapturePostingCommand>> corruptions = List.of(
+                c -> c.setPaymentId(null),
+                c -> c.setPaymentId(" "),
+                c -> c.setPaymentId("p".repeat(65)),
+                c -> c.setPayerId(null),
+                c -> c.setPayerId(""),
+                c -> c.setMerchantId(null),
+                c -> c.setMerchantId("m".repeat(56)), // "merchant:" + 56 > VARCHAR(64)
+                c -> c.setSourceCurrency(null),
+                c -> c.setTargetCurrency("THB"),
+                c -> c.setTargetCurrency("SGD"), // same as source
+                c -> c.setFxQuoteId(null),
+                c -> c.setFxRate(null),
+                c -> c.setFxRate(new BigDecimal("-3.2259230769")));
+        PostingService service = service();
+        for (int i = 0; i < corruptions.size(); i++) {
+            CapturePostingCommand cmd = capture("pay_bad_" + i);
+            corruptions.get(i).accept(cmd);
+            assertThrows(IllegalArgumentException.class, () -> service.postCapture(cmd), "corruption #" + i);
+        }
+        assertThrows(IllegalArgumentException.class, () -> service.postCapture(null));
+        Integer entries = jdbc.queryForObject("SELECT COUNT(*) FROM journal_entries", Integer.class);
+        Integer accounts = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM accounts WHERE id IN ('payer:null', 'merchant:null', 'payer:')", Integer.class);
+        assertEquals(0, entries);
+        assertEquals(0, accounts);
+    }
+
+    @Test
+    void refundRequiresPaymentId() {
+        assertThrows(IllegalArgumentException.class, () -> service().postRefund(null));
+        assertThrows(IllegalArgumentException.class, () -> service().postRefund(""));
+    }
+
     @Test
     void negativeFeeIsRejected() {
         CapturePostingCommand cmd = capture("pay_7");
