@@ -152,6 +152,12 @@ public class PaymentController {
      * and stores the serialized response under the key; replays return the stored bytes with
      * X-Idempotent-Replay: true. On business failure the key is released so the client may
      * retry with the same key — only successes are pinned.
+     *
+     * <p>The claim is released only when the action itself failed. Once the action has
+     * returned, its side effect (a new payment, a capture) has happened: if storing the
+     * response then fails, releasing the key would let a same-key retry execute the action a
+     * second time. The key instead stays claimed and further calls get 409 request_in_flight,
+     * the honest answer while the outcome is unknown to the client.
      */
     private ResponseEntity<String> idempotent(
             String key,
@@ -166,17 +172,23 @@ public class PaymentController {
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(replay.responseBody());
         }
+        PaymentResponse body;
         try {
-            PaymentResponse body = action.get();
-            String json = serialize(body);
-            idempotency.complete(key, successStatus.value(), json, body.id());
-            return ResponseEntity.status(successStatus)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(json);
+            body = action.get();
         } catch (RuntimeException businessFailure) {
-            idempotency.release(key);
+            try {
+                idempotency.release(key);
+            } catch (RuntimeException releaseFailure) {
+                // the original failure is what the client must see; the stuck claim reads as 409
+                businessFailure.addSuppressed(releaseFailure);
+            }
             throw businessFailure;
         }
+        String json = serialize(body);
+        idempotency.complete(key, successStatus.value(), json, body.id());
+        return ResponseEntity.status(successStatus)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(json);
     }
 
     /**
