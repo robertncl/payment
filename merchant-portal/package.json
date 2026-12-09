@@ -62,6 +62,12 @@
     },
     "react-router@4.3.1": {
       "path-to-regexp": "1.9.0"
+    },
+    "rimraf": {
+      "glob": "14.0.6"
+    },
+    "test-exclude": {
+      "glob": "14.0.6"
     }
   }
 }
