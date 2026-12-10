@@ -40,15 +40,35 @@ public class RiskCheckService {
         this.velocityWindow = Duration.ofSeconds(velocityWindowSeconds);
     }
 
+    /**
+     * Evaluates (or replays) the decision for one payment. Concurrent assessments for the same
+     * payer are serialized by {@link #lockPayer}, so the velocity count and the insert that
+     * consumes budget cannot interleave — otherwise a burst of parallel creates would all see
+     * the same pre-burst count and all be approved past the cap.
+     */
     @Transactional
     public RiskDecision assess(RiskAssessRequest request) {
         validate(request);
+        // first statement of the transaction, before any plain SELECT (see V2 migration)
+        lockPayer(request.getPayerId());
         Optional<RiskDecision> replay = findStored(request.getPaymentId());
         if (replay.isPresent()) {
             return replay.get();
         }
         RiskDecision decision = evaluate(request);
         return record(request, decision);
+    }
+
+    /**
+     * Upserts the payer's lock row: a write, so it takes an exclusive row lock (also when the
+     * row already exists) that is held until the surrounding transaction commits. A competing
+     * assessment for the same payer blocks here until then.
+     */
+    private void lockPayer(String payerId) {
+        jdbc.update("""
+                INSERT INTO risk_payer_locks (payer_id, last_assessed_at) VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE last_assessed_at = VALUES(last_assessed_at)
+                """, payerId, Timestamp.from(clock.instant()));
     }
 
     /** Runs the rule pipeline; does not persist anything. */

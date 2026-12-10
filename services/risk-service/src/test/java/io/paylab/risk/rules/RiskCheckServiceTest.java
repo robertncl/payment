@@ -11,12 +11,22 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jdbc.test.autoconfigure.JdbcTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Runs the real Flyway schema (with seed corridors/denylist) against in-memory H2. */
 @JdbcTest
@@ -28,6 +38,9 @@ class RiskCheckServiceTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private PlatformTransactionManager txManager;
 
     /** Mutable clock so velocity-window expiry is tested without sleeping. */
     static class MutableClock extends Clock {
@@ -115,6 +128,42 @@ class RiskCheckServiceTest {
         clock.now = clock.now.plusSeconds(WINDOW_SECONDS + 1);
         assertTrue(
                 service.assess(request("payer-fast", "merchant-ok", "10.0000")).isApproved());
+    }
+
+    /**
+     * A burst of parallel creates for one payer must not all pass the velocity check: each
+     * assessment runs in its own committed transaction (as behind the RPC proxy), and exactly
+     * the cap's worth is approved. Runs outside the test-managed transaction so the workers'
+     * commits are visible to each other.
+     */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void concurrentBurstCannotExceedVelocityCap() throws Exception {
+        RiskCheckService service = service();
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+        String payer = "payer-burst-" + UUID.randomUUID();
+        int burst = 12;
+        ExecutorService pool = Executors.newFixedThreadPool(burst);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            List<Future<RiskDecision>> results = new ArrayList<>();
+            for (int i = 0; i < burst; i++) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return tx.execute(status -> service.assess(request(payer, "merchant-ok", "10.0000")));
+                }));
+            }
+            start.countDown();
+            int approved = 0;
+            for (Future<RiskDecision> result : results) {
+                if (result.get().isApproved()) {
+                    approved++;
+                }
+            }
+            assertEquals(VELOCITY_MAX, approved);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test
