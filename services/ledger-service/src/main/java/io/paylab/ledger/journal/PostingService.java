@@ -11,10 +11,13 @@ import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
@@ -79,12 +82,15 @@ public class PostingService {
         String src = cmd.getSourceCurrency();
         String dst = cmd.getTargetCurrency();
 
-        ensureAccount(Accounts.payerWallet(cmd.getPayerId()), Accounts.TYPE_PAYER_WALLET, cmd.getPayerId());
-        ensureAccount(
-                Accounts.merchantPayable(cmd.getMerchantId()), Accounts.TYPE_MERCHANT_PAYABLE, cmd.getMerchantId());
-        ensureAccount(Accounts.FX_PNL, Accounts.TYPE_FX_PNL, null);
-        ensureAccount(Accounts.FEE_REVENUE, Accounts.TYPE_FEE_REVENUE, null);
-        ensureAccount(Accounts.SETTLEMENT_CLEARING, Accounts.TYPE_SETTLEMENT_CLEARING, null);
+        ensureAccounts(List.of(
+                new AccountRef(Accounts.payerWallet(cmd.getPayerId()), Accounts.TYPE_PAYER_WALLET, cmd.getPayerId()),
+                new AccountRef(
+                        Accounts.merchantPayable(cmd.getMerchantId()),
+                        Accounts.TYPE_MERCHANT_PAYABLE,
+                        cmd.getMerchantId()),
+                new AccountRef(Accounts.FX_PNL, Accounts.TYPE_FX_PNL, null),
+                new AccountRef(Accounts.FEE_REVENUE, Accounts.TYPE_FEE_REVENUE, null),
+                new AccountRef(Accounts.SETTLEMENT_CLEARING, Accounts.TYPE_SETTLEMENT_CLEARING, null)));
 
         List<JournalLine> lines = new ArrayList<>();
         // source currency legs
@@ -267,19 +273,34 @@ public class PostingService {
         return new PostingResult(entryId, false);
     }
 
-    /** Lazily creates ledger accounts on first use — there is no separate onboarding flow. */
-    private void ensureAccount(String id, String type, String ownerRef) {
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM accounts WHERE id = ?", Integer.class, id);
-        if (count != null && count == 0) {
+    /** An account a posting touches, with what to create it as if it does not exist yet. */
+    private record AccountRef(String id, String type, String ownerRef) {}
+
+    /**
+     * Lazily creates ledger accounts on first use — there is no separate onboarding flow. One
+     * {@code IN} lookup finds which already exist (in steady state: all of them), so a capture
+     * costs one round trip here instead of one COUNT per account; only missing ones are
+     * inserted. Plain SELECT, so Seata AT does not image or lock it.
+     */
+    private void ensureAccounts(List<AccountRef> refs) {
+        String placeholders = String.join(",", Collections.nCopies(refs.size(), "?"));
+        Set<String> existing = new HashSet<>(jdbc.queryForList(
+                "SELECT id FROM accounts WHERE id IN (" + placeholders + ")",
+                String.class,
+                refs.stream().map(AccountRef::id).toArray()));
+        for (AccountRef ref : refs) {
+            if (existing.contains(ref.id())) {
+                continue;
+            }
             try {
                 jdbc.update(
                         "INSERT INTO accounts (id, type, owner_ref, created_at) VALUES (?,?,?,?)",
-                        id,
-                        type,
-                        ownerRef,
+                        ref.id(),
+                        ref.type(),
+                        ref.ownerRef(),
                         Timestamp.from(Instant.now()));
             } catch (DuplicateKeyException ignored) {
-                // concurrent creation is fine
+                // concurrent creation (or a collation-equal id) is fine
             }
         }
     }

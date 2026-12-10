@@ -60,6 +60,28 @@ class PostingServiceTest {
     }
 
     @Test
+    void capturesCreateMissingAccountsOnceAndReuseExistingOnes() {
+        PostingService service = service();
+        service.postCapture(capture("pay_acc_1"));
+        // three house accounts + payer-1 wallet + merchant-1 payable
+        assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM accounts", Integer.class));
+
+        CapturePostingCommand otherPayer = capture("pay_acc_2");
+        otherPayer.setPayerId("payer-2");
+        service.postCapture(otherPayer);
+        service.postCapture(capture("pay_acc_3"));
+
+        assertEquals(6, jdbc.queryForObject("SELECT COUNT(*) FROM accounts", Integer.class));
+        assertEquals(
+                "PAYER_WALLET",
+                jdbc.queryForObject("SELECT type FROM accounts WHERE id = 'payer:payer-2'", String.class));
+        assertEquals(
+                "payer-2",
+                jdbc.queryForObject("SELECT owner_ref FROM accounts WHERE id = 'payer:payer-2'", String.class));
+        assertTrue(service.trialBalance().isBalanced());
+    }
+
+    @Test
     void captureReplayIsIdempotent() {
         PostingService service = service();
         PostingResult first = service.postCapture(capture("pay_2"));
