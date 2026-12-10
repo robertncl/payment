@@ -4,6 +4,7 @@ import io.paylab.api.ledger.CapturePostingCommand;
 import io.paylab.api.ledger.PostingResult;
 import io.paylab.api.ledger.TrialBalanceLine;
 import io.paylab.api.ledger.TrialBalanceReport;
+import io.paylab.common.Money;
 import io.paylab.ledger.journal.JournalLine.Direction;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -107,6 +108,7 @@ public class PostingService {
      */
     @Transactional
     public PostingResult postRefund(String paymentId) {
+        requirePaymentId(paymentId);
         Optional<String> existingRefund = findEntry(paymentId, ENTRY_REFUND);
         if (existingRefund.isPresent()) {
             return new PostingResult(existingRefund.get(), true);
@@ -161,6 +163,24 @@ public class PostingService {
      * not reach the books.
      */
     private void validateCapture(CapturePostingCommand cmd) {
+        if (cmd == null) {
+            throw new IllegalArgumentException("capture command is required");
+        }
+        requirePaymentId(cmd.getPaymentId());
+        // a null or blank party id would otherwise book to "payer:null" / "merchant:" accounts
+        requireAccountOwner("payerId", cmd.getPayerId(), Accounts.payerWallet(cmd.getPayerId()));
+        requireAccountOwner("merchantId", cmd.getMerchantId(), Accounts.merchantPayable(cmd.getMerchantId()));
+        Money.requireSupportedCurrency(cmd.getSourceCurrency());
+        Money.requireSupportedCurrency(cmd.getTargetCurrency());
+        if (cmd.getSourceCurrency().equals(cmd.getTargetCurrency())) {
+            throw new IllegalArgumentException("source and target currency must differ");
+        }
+        if (cmd.getFxQuoteId() == null || cmd.getFxQuoteId().isBlank()) {
+            throw new IllegalArgumentException("fxQuoteId is required: a capture must reference a locked quote");
+        }
+        if (cmd.getFxRate() == null || cmd.getFxRate().signum() <= 0) {
+            throw new IllegalArgumentException("fxRate must be positive");
+        }
         if (cmd.getAmount() == null || cmd.getAmount().signum() <= 0) {
             throw new IllegalArgumentException("amount must be positive");
         }
@@ -171,6 +191,25 @@ public class PostingService {
         if (cmd.getTargetAmount() == null || expectedTarget.compareTo(cmd.getTargetAmount()) != 0) {
             throw new IllegalArgumentException("targetAmount " + cmd.getTargetAmount()
                     + " does not equal round4(amount * fxRate) = " + expectedTarget);
+        }
+    }
+
+    /** Width of journal_entries.payment_id and of every accounts.id / journal_lines.account_id. */
+    static final int ID_COLUMN_WIDTH = 64;
+
+    private static void requirePaymentId(String paymentId) {
+        if (paymentId == null || paymentId.isBlank() || paymentId.length() > ID_COLUMN_WIDTH) {
+            throw new IllegalArgumentException("paymentId must be 1-" + ID_COLUMN_WIDTH + " characters");
+        }
+    }
+
+    /** Rejects missing owners and owners whose derived account id would not fit the column. */
+    private static void requireAccountOwner(String field, String ownerId, String accountId) {
+        if (ownerId == null || ownerId.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+        if (accountId.length() > ID_COLUMN_WIDTH) {
+            throw new IllegalArgumentException(field + " too long for account id " + accountId);
         }
     }
 
