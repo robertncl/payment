@@ -23,6 +23,8 @@ const currencyOptions = CURRENCIES.map((c) => ({ value: c, label: `${c} · ${CUR
 
 // Mirrors the gateway's @Positive @Digits(integer = 16, fraction = 4) on amount.
 const AMOUNT_RE = /^\d{1,16}(\.\d{1,4})?$/;
+// Mirrors the gateway's @Pattern on payerId/merchantId (PaymentDtos.PARTY_ID_PATTERN).
+const PARTY_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 type Result =
   | { kind: 'approved' | 'replay'; payment: Payment }
@@ -50,11 +52,12 @@ export default function NewPayment() {
   const parsed = parseAmount(amount);
   const sameCurrency = src === tgt;
   const payerMissing = payerId.trim() === '';
+  const payerInvalid = !payerMissing && !PARTY_ID_RE.test(payerId.trim());
   const fee = parsed.ok ? Math.round(parsed.value * FEE_RATE * 10000) / 10000 : null;
 
   const submit = async () => {
     setTouched(true);
-    if (!parsed.ok || sameCurrency || payerMissing) return;
+    if (!parsed.ok || sameCurrency || payerMissing || payerInvalid) return;
     setSubmitting(true);
     try {
       const { body, replayed } = await api.create(
@@ -166,8 +169,14 @@ export default function NewPayment() {
               <Form.Item
                 label="Payer ID"
                 htmlFor="np-payer"
-                validateStatus={show(payerMissing) ? 'error' : undefined}
-                help={show(payerMissing) ? 'Enter a payer ID, like payer-1.' : 'Synthetic IDs only. payer-denylisted always declines.'}
+                validateStatus={show(payerMissing || payerInvalid) ? 'error' : undefined}
+                help={
+                  show(payerMissing)
+                    ? 'Enter a payer ID, like payer-1.'
+                    : show(payerInvalid)
+                      ? 'Use letters, digits, dots, dashes and underscores only, starting with a letter or digit.'
+                      : 'Synthetic IDs only. payer-denylisted always declines.'
+                }
               >
                 <Input
                   id="np-payer"
