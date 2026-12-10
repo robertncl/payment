@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.paylab.gateway.repo.OutboxRepository;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -33,12 +34,24 @@ class OutboxRelayTest {
 
         assertNotNull(outbox.findById(first.getId()).orElseThrow().getPublishedAt());
         assertNotNull(outbox.findById(second.getId()).orElseThrow().getPublishedAt());
+        assertEquals(1, outbox.findById(first.getId()).orElseThrow().getAttempts());
         assertTrue(outbox.findUnpublished(PageRequest.of(0, 10)).isEmpty());
 
         // a second tick must not touch already-published rows
         Instant publishedAt = outbox.findById(first.getId()).orElseThrow().getPublishedAt();
         relay.drain();
         assertEquals(publishedAt, outbox.findById(first.getId()).orElseThrow().getPublishedAt());
+        assertEquals(1, outbox.findById(first.getId()).orElseThrow().getAttempts());
+    }
+
+    @Test
+    void bulkMarkNeverRestampsAPublishedRow() {
+        OutboxEvent event = pending("payment.created");
+        Instant first = Instant.parse("2026-12-09T00:00:00Z");
+        assertEquals(1, outbox.markPublished(List.of(event.getId()), first));
+        // a racing relay holding the same stale batch updates nothing
+        assertEquals(0, outbox.markPublished(List.of(event.getId()), first.plusSeconds(5)));
+        assertEquals(first, outbox.findById(event.getId()).orElseThrow().getPublishedAt());
     }
 
     @Test

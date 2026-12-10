@@ -27,14 +27,17 @@ public class OutboxRelay {
 
     /**
      * Polls up to 50 unpublished outbox rows every second, "publishes" each (a log line for
-     * now), and marks them published. Publish and mark share one transaction, so a crash
-     * mid-batch re-delivers the whole batch on the next tick — consumers must deduplicate.
+     * now), and marks the batch published with a single bulk UPDATE. Publish and mark share one
+     * transaction, so a crash mid-batch re-delivers the whole batch on the next tick — consumers
+     * must deduplicate.
      */
     @Scheduled(fixedDelayString = "${paylab.outbox.poll-ms:1000}")
     @Transactional
     public void drain() {
         List<OutboxEvent> batch = outbox.findUnpublished(PageRequest.of(0, 50));
-        Instant now = Instant.now();
+        if (batch.isEmpty()) {
+            return;
+        }
         for (OutboxEvent event : batch) {
             log.info(
                     "outbox-publish type={} aggregate={}/{} payload={}",
@@ -42,10 +45,7 @@ public class OutboxRelay {
                     event.getAggregateType(),
                     event.getAggregateId(),
                     event.getPayload());
-            event.markPublished(now);
         }
-        if (!batch.isEmpty()) {
-            outbox.saveAll(batch);
-        }
+        outbox.markPublished(batch.stream().map(OutboxEvent::getId).toList(), Instant.now());
     }
 }
