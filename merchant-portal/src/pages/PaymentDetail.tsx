@@ -2,6 +2,7 @@ import StatusBadge, { StatusIcon } from '@/components/StatusBadge';
 import {
   api,
   ApiError,
+  mutationFailure,
   newIdempotencyKey,
   type Payment,
   type PaymentEvent,
@@ -99,13 +100,14 @@ export default function PaymentDetail() {
       setActionKey(newIdempotencyKey());
       setRefundOpen(false);
       message.success(action === 'capture' ? 'Captured.' : 'Refunded.');
-      setEvents(await api.events(id));
     } catch (e) {
-      const why = e instanceof ApiError ? e.message : 'The gateway did not respond.';
-      message.error(`${action === 'capture' ? 'Capture' : 'Refund'} failed: ${why} Nothing was posted.`);
-    } finally {
-      setBusy(false);
+      message.error(mutationFailure(action === 'capture' ? 'Capture' : 'Refund', e));
+      setRefundOpen(false);
     }
+    // Outside the try: a failed refresh must not be reported as a failed capture. The key is only
+    // rotated on success, so retrying after an unconfirmed attempt replays instead of repeating.
+    await load();
+    setBusy(false);
   };
 
   if (error) {

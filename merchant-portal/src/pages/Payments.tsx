@@ -1,5 +1,5 @@
 import StatusBadge from '@/components/StatusBadge';
-import { api, ApiError, newIdempotencyKey, type Payment, type PaymentStatus } from '@/services/api';
+import { api, ApiError, mutationFailure, newIdempotencyKey, type Payment, type PaymentStatus } from '@/services/api';
 import { at, isToday, money2, shortId, STATUS } from '@/services/format';
 import { usePageTitle } from '@/services/page';
 import { Link, useNavigate } from '@umijs/max';
@@ -48,9 +48,8 @@ export default function Payments() {
       setPayments((prev) => prev?.map((x) => (x.id === body.id ? body : x)) ?? null);
       message.success(`Captured ${shortId(p.id)}.`);
     } catch (e) {
-      message.error(
-        e instanceof ApiError ? `Capture failed: ${e.message}` : 'Capture failed. Try again.',
-      );
+      message.error(mutationFailure('Capture', e));
+      await load(); // the row may be stale, or the capture may have gone through
     } finally {
       setCapturing(null);
     }
