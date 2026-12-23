@@ -3,6 +3,7 @@ package io.paylab.gateway.outbox;
 import io.paylab.gateway.repo.OutboxRepository;
 import java.time.Instant;
 import java.util.List;
+import org.apache.seata.spring.annotation.GlobalLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
@@ -30,7 +31,15 @@ public class OutboxRelay {
      * now), and marks the batch published with a single bulk UPDATE. Publish and mark share one
      * transaction, so a crash mid-batch re-delivers the whole batch on the next tick — consumers
      * must deduplicate.
+     *
+     * <p>{@code @GlobalLock} keeps the relay off rows of a Seata global transaction that has not
+     * ended yet. Those are already committed locally, so without it the relay would publish an
+     * event whose capture then rolls back, and stamping {@code published_at} would make Seata
+     * refuse the undo ("dirty undo log"), leaving the payment CAPTURED for good. It waits up to
+     * 40 x 50 ms for the transaction to end; past that the tick fails before publishing anything
+     * and the next one tries again.
      */
+    @GlobalLock(lockRetryInterval = 50, lockRetryTimes = 40)
     @Scheduled(fixedDelayString = "${paylab.outbox.poll-ms:1000}")
     @Transactional
     public void drain() {
