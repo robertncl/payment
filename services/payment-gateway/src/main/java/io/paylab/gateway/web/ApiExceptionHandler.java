@@ -59,11 +59,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "invalid_request", e.getMessage());
     }
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ApiError> illegalState(IllegalStateException e) {
-        return error(HttpStatus.CONFLICT, "conflict", e.getMessage());
-    }
-
     /** Two writers raced on the same payment row (@Version); the loser may simply retry. */
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<ApiError> concurrentModification(OptimisticLockingFailureException e) {
@@ -87,7 +82,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /**
-     * Last resort (database down, bugs): messages of arbitrary exceptions may hold SQL, JDBC
+     * Last resort (database down, bugs, broken invariants): IllegalStateException lands here on
+     * purpose. Frameworks throw it for internal faults, so it is neither a client-side conflict
+     * nor safe to echo; real conflicts have their own exception types above. Messages of arbitrary exceptions may hold SQL, JDBC
      * URLs or stack details, so the client gets the trace id to quote and the log gets the rest.
      */
     @ExceptionHandler(Exception.class)
