@@ -1,6 +1,6 @@
 import StatusBadge from '@/components/StatusBadge';
 import { api, ApiError, mutationFailure, newIdempotencyKey, type Payment, type PaymentStatus } from '@/services/api';
-import { at, isToday, money2, shortId, STATUS } from '@/services/format';
+import { at, isToday, money2, shortId, STATUS, type BadgeVariant } from '@/services/format';
 import { usePageTitle } from '@/services/page';
 import { Link, useNavigate } from '@umijs/max';
 import { Alert, App, Button, Card, Input, Table, Tabs, type TableColumnsType } from 'antd';
@@ -15,22 +15,36 @@ const TABS: { id: string; label: string; statuses?: PaymentStatus[] }[] = [
   { id: 'declined', label: 'Declined', statuses: ['RISK_DECLINED', 'FAILED'] },
 ];
 
+type LedgerState = 'checking' | 'balanced' | 'off' | 'unavailable';
+const LEDGER: Record<LedgerState, { label: string; badge: BadgeVariant }> = {
+  checking: { label: 'Checking', badge: 'neutral' },
+  balanced: { label: 'Balanced', badge: 'success' },
+  off: { label: 'Out of balance', badge: 'danger' },
+  unavailable: { label: 'Unavailable', badge: 'warning' },
+};
+
 export default function Payments() {
   usePageTitle('Payments');
   const { message } = App.useApp();
   const navigate = useNavigate();
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [balanced, setBalanced] = useState<boolean | null>(null);
+  const [ledger, setLedger] = useState<LedgerState>('checking');
   const [tab, setTab] = useState('all');
   const [query, setQuery] = useState('');
   const [capturing, setCapturing] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    // Independent of the list on purpose: the trial balance aggregates the whole journal, so it
+    // gets slower as the ledger grows, and it needs ledger-service up. Neither may hold back or
+    // blank the payments.
+    setLedger('checking');
+    api
+      .trialBalance()
+      .then((tb) => setLedger(tb.balanced ? 'balanced' : 'off'))
+      .catch(() => setLedger('unavailable'));
     try {
-      const [list, tb] = await Promise.all([api.listPayments(), api.trialBalance()]);
-      setPayments(list);
-      setBalanced(tb.balanced);
+      setPayments(await api.listPayments());
       setError(null);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'The gateway did not respond.');
@@ -168,13 +182,7 @@ export default function Payments() {
         </Card>
         <Card title="Ledger">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48 }}>
-            {balanced === null ? (
-              <StatusBadge>Checking</StatusBadge>
-            ) : balanced ? (
-              <StatusBadge variant="success">Balanced</StatusBadge>
-            ) : (
-              <StatusBadge variant="danger">Out of balance</StatusBadge>
-            )}
+            <StatusBadge variant={LEDGER[ledger].badge}>{LEDGER[ledger].label}</StatusBadge>
           </div>
           <Link to="/trial-balance" style={{ fontSize: 14, fontWeight: 500 }}>
             View trial balance
