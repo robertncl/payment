@@ -11,7 +11,15 @@ import org.springframework.data.repository.query.Param;
 
 public interface OutboxRepository extends JpaRepository<OutboxEvent, Long> {
 
-    @Query("select o from OutboxEvent o where o.publishedAt is null order by o.id asc")
+    /**
+     * Oldest unpublished events, locked. FOR UPDATE is what makes Seata check the global lock
+     * under {@code @GlobalLock}; without it the relay sees events of captures that may still
+     * roll back. Native, so that the statement Seata parses is exactly this one.
+     */
+    @Query(
+            value = "SELECT * FROM outbox_events WHERE published_at IS NULL ORDER BY id FOR UPDATE",
+            countQuery = "SELECT COUNT(*) FROM outbox_events WHERE published_at IS NULL",
+            nativeQuery = true)
     List<OutboxEvent> findUnpublished(Pageable pageable);
 
     /**

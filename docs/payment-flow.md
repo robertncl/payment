@@ -117,7 +117,9 @@ a REFUND entry — the capture itself is never modified. Idempotent per `(paymen
   exposes the timeline.
 - **Outbox.** Domain events commit in the same transaction as the state change;
   `OutboxRelay` polls and publishes them at-least-once (a structured log line until a
-  broker arrives in Phase 3). Consumers must deduplicate.
+  broker arrives in Phase 3). Consumers must deduplicate. The relay runs under Seata's
+  `@GlobalLock`, so it never publishes or modifies an event whose global transaction is still
+  open.
 - **Money rules.** DECIMAL(20,4), `BigDecimal` only, HALF_EVEN rounding, ISO-4217 codes
   (`Money`). Rates carry scale 10.
 - **Verification.** `GET /api/trial-balance` proxies the ledger's trial balance: total
