@@ -45,6 +45,11 @@ services:
   seata-server:
     image: apache/seata-server:2.6.0.jdk17@sha256:7889160760f42e02c1586f56b9380c3fb7f0eed591e436bba02e97cbfb99089f
     restart: unless-stopped
+    environment:
+      # Unset, the image sizes the heap to 75% of ALL host memory with Xms = Xmx (11.8 GB on a
+      # 15 GB machine), starving OceanBase. The lab's TC needs a fraction of that.
+      JVM_XMS: ${SEATA_JVM_XMS:-256m}
+      JVM_XMX: ${SEATA_JVM_XMX:-512m}
     ports:
       - "127.0.0.1:8091:8091" # transaction coordinator (client RPC)
       - "127.0.0.1:7091:7091" # console / http
