@@ -271,6 +271,22 @@ class PaymentServiceTest {
     // ---------- reads ----------
 
     @Test
+    void timelineOfAKnownPaymentDoesNotLoadThePayment() {
+        Payment created = service.create("payer-1", "merchant-1", "SGD", "MYR", new BigDecimal("100.0000"));
+        PaymentRepository untouched = mock(PaymentRepository.class);
+        PaymentService reader = new PaymentService(
+                untouched,
+                events,
+                outbox,
+                mock(RpcClients.class),
+                new TransactionTemplate(txManager),
+                new ObjectMapper());
+
+        assertEquals(2, reader.timeline(created.getId()).size());
+        verifyNoInteractions(untouched);
+    }
+
+    @Test
     void getAndTimelineTranslateUnknownIdTo404() {
         assertThrows(ResponseStatusException.class, () -> service.get("pay_missing"));
         assertThrows(ResponseStatusException.class, () -> service.timeline("pay_missing"));

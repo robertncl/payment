@@ -233,10 +233,17 @@ public class PaymentService {
                 : payments.findByMerchantIdOrderByCreatedAtDesc(merchantId, page);
     }
 
-    /** Full audit trail of status transitions for one payment, in the order they happened. */
+    /**
+     * Full audit trail of status transitions for one payment, in the order they happened. Every
+     * payment is created together with its first events, so rows prove it exists; the payment
+     * itself is only looked up (for the 404) when there are none.
+     */
     public List<PaymentEvent> timeline(String paymentId) {
-        get(paymentId); // 404 if unknown
-        return events.findByPaymentIdOrderByIdAsc(paymentId);
+        List<PaymentEvent> timeline = events.findByPaymentIdOrderByIdAsc(paymentId);
+        if (timeline.isEmpty()) {
+            get(paymentId); // 404 if unknown
+        }
+        return timeline;
     }
 
     /**
