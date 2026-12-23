@@ -8,12 +8,14 @@ ARG REGISTRY_VERSION=6.1.9
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --create-home registry
 
 # The release has no published digest; the checksum pins the tarball as first fetched
 # (2026-10-16) so a later swap of the release asset fails the build. Re-pin when bumping.
 ADD --checksum=sha256:98bcb605d5d1bcba9af294c9d6ffb63b2526ffb2a61ea7280418b11d92524af5 https://github.com/sofastack/sofa-registry/releases/download/v${REGISTRY_VERSION}/registry-all.tgz /tmp/registry-all.tgz
-RUN tar xzf /tmp/registry-all.tgz -C / && rm /tmp/registry-all.tgz
+RUN tar xzf /tmp/registry-all.tgz -C / && rm /tmp/registry-all.tgz \
+    && chown -R registry:registry /registry-all
 
 WORKDIR /registry-all
 
@@ -23,6 +25,9 @@ ENV REGISTRY_HEAP_MB=768
 
 # 9600 session bolt (client data connection), 9603 session http (lookup/ops), 9615 meta, 9622 data
 EXPOSE 9600 9603 9615 9622
+
+# The dev profile only writes its embedded H2 store and logs, both under /registry-all or $HOME.
+USER registry
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=18 \
   CMD curl -sf http://localhost:9603/health/check || exit 1
