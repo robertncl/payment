@@ -3,12 +3,16 @@ package io.paylab.gateway.idempotency;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
+import jakarta.persistence.PostLoad;
+import jakarta.persistence.PostPersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import java.time.Instant;
+import org.springframework.data.domain.Persistable;
 
 @Entity
 @Table(name = "idempotency_keys")
-public class IdempotencyRecord {
+public class IdempotencyRecord implements Persistable<String> {
 
     @Id
     @Column(name = "idem_key", length = 100)
@@ -33,6 +37,13 @@ public class IdempotencyRecord {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /**
+     * Tells Spring Data whether save() should persist or merge. The id is assigned by us, so
+     * without this every first save() is a merge, which SELECTs the row it is about to INSERT.
+     */
+    @Transient
+    private boolean isNew = true;
+
     protected IdempotencyRecord() {}
 
     public IdempotencyRecord(String key, String endpoint, String requestHash, Instant now) {
@@ -46,6 +57,22 @@ public class IdempotencyRecord {
         this.httpStatus = httpStatus;
         this.responseBody = responseBody;
         this.paymentId = paymentId;
+    }
+
+    @Override
+    public String getId() {
+        return key;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    @PostLoad
+    @PostPersist
+    void markNotNew() {
+        this.isNew = false;
     }
 
     public String getKey() {
