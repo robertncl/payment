@@ -12,9 +12,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -155,5 +158,44 @@ class RiskAndRollbackE2eTest {
         assertEquals("CAPTURED", parse(retry).get("status").asText());
         assertTrue(ledgerKnowsAccount(payerAccount), "successful capture must post the ledger legs");
         assertTrue(parse(get("/api/trial-balance")).get("balanced").asBoolean());
+    }
+
+    /**
+     * Two captures of one payment under different idempotency keys. One of them may lose the
+     * gateway's version check and roll back globally; that must never take away the ledger entry
+     * the winner relied on, or the payment reads CAPTURED with nothing in the books.
+     */
+    @Test
+    void concurrentCaptures_neverLeaveACapturedPaymentWithoutLedgerEntry() throws Exception {
+        List<String> orphans = new ArrayList<>();
+        for (int round = 0; round < 15; round++) {
+            String payer = "payer-e2e-race-" + UUID.randomUUID().toString().substring(0, 8);
+            String key = "e2e-race-" + UUID.randomUUID();
+            HttpResponse<String> created =
+                    post("/api/payments", key, createBody(payer, "merchant-e2e-race", "100.0000"), Map.of());
+            assertEquals(201, created.statusCode(), created.body());
+            String id = parse(created).get("id").asText();
+
+            List<CompletableFuture<HttpResponse<String>>> captures = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                HttpRequest request = HttpRequest.newBuilder(URI.create(BASE + "/api/payments/" + id + "/capture"))
+                        .header("Idempotency-Key", key + "-cap-" + i)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build();
+                captures.add(http.sendAsync(request, HttpResponse.BodyHandlers.ofString()));
+            }
+            List<String> outcomes = new ArrayList<>();
+            for (CompletableFuture<HttpResponse<String>> capture : captures) {
+                HttpResponse<String> response = capture.get(30, TimeUnit.SECONDS);
+                outcomes.add(response.statusCode() + " " + response.body());
+            }
+
+            boolean captured = "CAPTURED"
+                    .equals(parse(get("/api/payments/" + id)).get("status").asText());
+            if (captured != ledgerKnowsAccount("payer:" + payer)) {
+                orphans.add(id + " captured=" + captured + " outcomes=" + outcomes);
+            }
+        }
+        assertTrue(orphans.isEmpty(), "payment state and ledger disagree: " + orphans);
     }
 }
