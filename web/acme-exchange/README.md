@@ -27,6 +27,12 @@ The pages load React 18.3.1 and htm 3.1.1 from cdnjs / jsDelivr and the Archivo 
 JetBrains Mono fonts from Google Fonts, so the browser needs internet access. All data is
 simulated in the page; nothing talks to the PayLab services yet.
 
+Each CDN script is pinned with a Subresource Integrity hash, and every page carries a
+Content-Security-Policy that allows only those files and blocks all page-initiated requests
+(`connect-src 'none'`). When bumping a library, update its URL and hash in the `<script>` tag and
+its URL in the policy, on all seven pages. When a page starts calling an API, widen `connect-src`.
+Hash: `curl -s <url> | openssl dgst -sha384 -binary | base64`.
+
 ## Layout
 
 - `styles/modernist-tokens.css` — the Modernist tokens (colour, type, space, strokes, grid)
