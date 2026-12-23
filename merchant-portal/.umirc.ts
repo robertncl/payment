@@ -12,6 +12,9 @@ export default defineConfig({
     { path: '/trial-balance', component: 'TrialBalance' },
   ],
   title: 'PayLab merchant portal',
+  // umi's default viewport sets user-scalable=no and maximum-scale=1, which blocks pinch zoom
+  // (WCAG 1.4.4).
+  metas: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
   proxy: {
     '/api': {
       target: process.env.PAYLAB_GATEWAY_URL || 'http://localhost:8080',

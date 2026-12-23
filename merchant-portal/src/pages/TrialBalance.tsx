@@ -1,6 +1,7 @@
 import StatusBadge from '@/components/StatusBadge';
 import { api, ApiError, type TrialBalanceLine, type TrialBalanceReport } from '@/services/api';
 import { atSec, money4 } from '@/services/format';
+import { usePageTitle } from '@/services/page';
 import { Alert, Button, Card, Table, Tabs, type TableColumnsType } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -21,6 +22,7 @@ const columns: TableColumnsType<TrialBalanceLine> = [
 ];
 
 export default function TrialBalance() {
+  usePageTitle('Trial balance');
   const [report, setReport] = useState<TrialBalanceReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -78,7 +80,7 @@ export default function TrialBalance() {
         <Alert
           type="error"
           showIcon
-          message="Couldn’t load the trial balance"
+          title="Couldn’t load the trial balance"
           description={`${error} The gateway proxies it from ledger-service; check both are running, then refresh.`}
         />
       )}
@@ -86,7 +88,7 @@ export default function TrialBalance() {
         <Alert
           type="error"
           showIcon
-          message={`Out of balance in ${offCurrencies.join(', ') || 'one or more currencies'}`}
+          title={`Out of balance in ${offCurrencies.join(', ') || 'one or more currencies'}`}
           description="Debits and credits must match in every currency. Pause captures and check the most recent entries in those currencies before posting more."
         />
       )}

@@ -1,6 +1,7 @@
 import StatusBadge from '@/components/StatusBadge';
 import { api, ApiError, newIdempotencyKey, type Payment, type PaymentStatus } from '@/services/api';
 import { at, isToday, money2, shortId, STATUS } from '@/services/format';
+import { usePageTitle } from '@/services/page';
 import { Link, useNavigate } from '@umijs/max';
 import { Alert, App, Button, Card, Input, Table, Tabs, type TableColumnsType } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ const TABS: { id: string; label: string; statuses?: PaymentStatus[] }[] = [
 ];
 
 export default function Payments() {
+  usePageTitle('Payments');
   const { message } = App.useApp();
   const navigate = useNavigate();
   const [payments, setPayments] = useState<Payment[] | null>(null);
@@ -144,7 +146,7 @@ export default function Payments() {
         <Alert
           type="error"
           showIcon
-          message="Couldn’t load payments"
+          title="Couldn’t load payments"
           description={`${error} Check that the gateway is running on port 8080, then reload.`}
           action={<Button onClick={load}>Retry</Button>}
         />

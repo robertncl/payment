@@ -13,10 +13,12 @@ import {
   money2,
   money4,
   refundLegs,
+  shortId,
   STATUS,
   timeOf,
   type Leg,
 } from '@/services/format';
+import { usePageTitle } from '@/services/page';
 import { Link, useParams } from '@umijs/max';
 import { Alert, App, Button, Card, Modal, Table, type TableColumnsType } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
@@ -61,6 +63,7 @@ const legColumns: TableColumnsType<Leg> = [
 
 export default function PaymentDetail() {
   const { id = '' } = useParams();
+  usePageTitle(`Payment ${shortId(id)}`);
   const { message } = App.useApp();
   const [payment, setPayment] = useState<Payment | null>(null);
   const [events, setEvents] = useState<PaymentEvent[]>([]);
@@ -114,7 +117,7 @@ export default function PaymentDetail() {
         <Alert
           type="error"
           showIcon
-          message={error.status === 404 ? 'Payment not found' : 'Couldn’t load this payment'}
+          title={error.status === 404 ? 'Payment not found' : 'Couldn’t load this payment'}
           description={
             error.status === 404
               ? `No payment has the ID ${id}. Check the link, or find it in the payments list.`
@@ -182,7 +185,7 @@ export default function PaymentDetail() {
         <Alert
           type="info"
           showIcon
-          message="Ready to capture"
+          title="Ready to capture"
           description="Capture locks a 60-second FX quote and posts the ledger entry. Both happen together or not at all."
         />
       )}
@@ -196,7 +199,7 @@ export default function PaymentDetail() {
               <StatusIcon variant="success" size={16} />
             </span>
           }
-          message="Captured"
+          title="Captured"
           description={`${money2(p.targetAmount ?? 0)} ${p.targetCurrency} is in settlement clearing. The end-of-day sweep moves it to ${p.merchantId}’s payable.`}
         />
       )}
@@ -204,7 +207,7 @@ export default function PaymentDetail() {
         <Alert
           type="info"
           showIcon
-          message="Refunded"
+          title="Refunded"
           description={`A reversing entry returned ${money2(debit)} ${p.sourceCurrency} to ${p.payerId}. The original capture entry is unchanged.`}
         />
       )}
@@ -212,7 +215,7 @@ export default function PaymentDetail() {
         <Alert
           type="error"
           showIcon
-          message="Declined by risk"
+          title="Declined by risk"
           description={
             <>
               <span className="pl-mono">{declineEvent?.detail ?? 'No reason recorded'}</span>. Declines are
@@ -397,7 +400,7 @@ export default function PaymentDetail() {
         open={refundOpen}
         title={`Refund ${money2(debit)} ${p.sourceCurrency} to ${p.payerId}?`}
         onCancel={() => setRefundOpen(false)}
-        maskClosable={false}
+        mask={{ closable: false }}
         cancelText="Cancel"
         okText={`Refund ${money2(debit)} ${p.sourceCurrency}`}
         okButtonProps={{ danger: true, loading: busy }}
