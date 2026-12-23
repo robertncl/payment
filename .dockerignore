@@ -8,3 +8,13 @@ deploy/docker/sofa-registry
 docs
 runbooks
 perf
+# Not inputs to the service images: without these, any UI, docs or CI edit invalidates the
+# `COPY . .` layer and re-runs Maven for all five services.
+.github
+merchant-portal
+web
+scripts
+slo
+docker-compose.yml
+.env.*
+**/*.md
