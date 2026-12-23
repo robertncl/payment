@@ -5,7 +5,14 @@
 # reachable from the LAN. Docker Desktop still forwards them to the Windows host's localhost.
 name: paylab
 
+# Plain JVMs on unprivileged ports: no Linux capability is needed, and nothing may regain one
+# through a setuid binary.
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 x-service-defaults: &service-defaults
+  <<: *hardening
   restart: unless-stopped
   depends_on:
     sofa-registry:
@@ -34,6 +41,7 @@ services:
       start_period: 360s
 
   sofa-registry:
+    <<: *hardening
     build: deploy/docker/sofa-registry
     restart: unless-stopped
     ports:
