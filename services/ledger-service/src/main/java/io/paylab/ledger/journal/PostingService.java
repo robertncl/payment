@@ -219,10 +219,18 @@ public class PostingService {
         }
     }
 
-    /** Idempotency lookup: (payment_id, entry_type) identifies a posting uniquely. */
+    /**
+     * Idempotency lookup: (payment_id, entry_type) identifies a posting uniquely.
+     *
+     * <p>FOR UPDATE is load-bearing. A Seata AT branch commits locally before its global
+     * transaction ends, so a plain SELECT can see an entry that is about to be rolled back.
+     * Answering "already posted" from it lets a concurrent capture commit CAPTURED on top of an
+     * entry that then disappears. Seata checks the global lock for SELECT ... FOR UPDATE, so this
+     * waits until the other transaction has finished and sees its final outcome.
+     */
     private Optional<String> findEntry(String paymentId, String entryType) {
         List<String> ids = jdbc.queryForList(
-                "SELECT id FROM journal_entries WHERE payment_id = ? AND entry_type = ?",
+                "SELECT id FROM journal_entries WHERE payment_id = ? AND entry_type = ? FOR UPDATE",
                 String.class,
                 paymentId,
                 entryType);

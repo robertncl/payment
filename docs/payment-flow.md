@@ -103,6 +103,8 @@ a REFUND entry — the capture itself is never modified. Idempotent per `(paymen
   replayed byte-identically; business failures release the key so the same key may retry.
 - **Idempotency (ledger).** Natural key `(payment_id, entry_type)` with a DB unique
   constraint as the last line of defense against concurrent duplicates.
+  The lookup is `SELECT … FOR UPDATE`: AT branches commit locally before the global outcome is
+  known, so a plain read could trust an entry that is about to be rolled back.
 - **Idempotency (risk).** One decision per `payment_id` (unique index); retries replay the
   stored verdict.
 - **Distributed transactions.** Seata 2.6 AT, file-registry client config, TC in compose
