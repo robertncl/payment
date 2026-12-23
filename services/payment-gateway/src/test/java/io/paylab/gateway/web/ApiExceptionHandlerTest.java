@@ -127,4 +127,14 @@ class ApiExceptionHandlerTest {
                 .andExpect(jsonPath("$.error").value("concurrent_modification"))
                 .andExpect(content().string(not(containsString("io.paylab"))));
     }
+
+    @Test
+    void illegalStateIsAnInternalErrorNotAClientConflict() throws Exception {
+        when(paymentService.get(anyString()))
+                .thenThrow(new IllegalStateException("EntityManagerFactory is closed: jdbc:mysql://oceanbase:2881"));
+        mvc.perform(get("/api/payments/pay_1"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.error").value("internal_error"))
+                .andExpect(content().string(not(containsString("EntityManager"))));
+    }
 }
