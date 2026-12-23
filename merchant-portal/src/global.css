@@ -330,7 +330,7 @@ a:hover {
   font-weight: 500;
   white-space: nowrap;
 }
-.ant-alert .ant-alert-message {
+.ant-alert .ant-alert-title {
   font-weight: 600;
 }
 /* ACME alerts: a 16px icon in the status hue beside an ink title. */

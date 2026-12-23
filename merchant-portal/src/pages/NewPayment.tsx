@@ -8,6 +8,7 @@ import {
   type Payment,
 } from '@/services/api';
 import { FEE_RATE, money4 } from '@/services/format';
+import { usePageTitle } from '@/services/page';
 import { Link } from '@umijs/max';
 import { Alert, Button, Card, Form, Input, Select } from 'antd';
 import { useState } from 'react';
@@ -40,6 +41,7 @@ function parseAmount(raw: string): { ok: true; value: number; text: string } | {
 }
 
 export default function NewPayment() {
+  usePageTitle('New payment');
   const [payerId, setPayerId] = useState('payer-1');
   const [src, setSrc] = useState('SGD');
   const [tgt, setTgt] = useState('MYR');
@@ -116,7 +118,7 @@ export default function NewPayment() {
         <Alert
           type="success"
           showIcon
-          message="Payment created"
+          title="Payment created"
           description={
             <>
               <span className="pl-mono">{result.payment.id}</span> is risk approved.{' '}
@@ -132,7 +134,7 @@ export default function NewPayment() {
         <Alert
           type="error"
           showIcon
-          message="Declined by risk"
+          title="Declined by risk"
           description={
             <>
               <span className="pl-mono">{result.reason}</span>. Declines are final: change the payment and
@@ -145,7 +147,7 @@ export default function NewPayment() {
         <Alert
           type="info"
           showIcon
-          message="Same request, same key"
+          title="Same request, same key"
           description={
             <>
               Nothing new was created. This is the original response for{' '}
@@ -157,7 +159,7 @@ export default function NewPayment() {
           }
         />
       )}
-      {result?.kind === 'error' && <Alert type="error" showIcon message={result.title} description={result.text} />}
+      {result?.kind === 'error' && <Alert type="error" showIcon title={result.title} description={result.text} />}
 
       <div className="pl-split">
         <Card className="pl-split__main" styles={{ body: { display: 'flex', flexDirection: 'column', gap: 8 } }}>

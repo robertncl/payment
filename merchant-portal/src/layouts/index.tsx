@@ -2,6 +2,7 @@ import { MERCHANT_ID } from '@/services/api';
 import { theme } from '@/theme';
 import { Link, NavLink, Outlet } from '@umijs/max';
 import { App, ConfigProvider } from 'antd';
+import { useEffect } from 'react';
 
 const NAV = [
   { to: '/payments', label: 'Payments' },
@@ -10,6 +11,10 @@ const NAV = [
 
 /** ACME app bar: wordmark, up to five destinations, then the account slot pushed right. */
 export default function Layout() {
+  // umi's HTML template has no way to set <html lang>, which screen readers need (WCAG 3.1.1).
+  useEffect(() => {
+    document.documentElement.lang = 'en';
+  }, []);
   return (
     <ConfigProvider theme={theme}>
       <App>
