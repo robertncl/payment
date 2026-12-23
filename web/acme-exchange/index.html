@@ -110,7 +110,7 @@ return html`<div style="min-height: 100vh; background: var(--acme-color-canvas);
 <h2 id="spot-heading" style="margin: 0; font-family: var(--acme-font-sans); font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em;">Spot</h2>
 <span style="color: var(--acme-color-text-muted);">${v.spotCountLabel}</span>
 </div>
-<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); overflow-x: auto;">
+<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); position: relative; overflow-x: auto;">
 <div style="min-width: 920px; padding: 4px 8px;">
 <${DS.Table} caption="Spot markets">
 <thead>
@@ -167,7 +167,7 @@ ${v.noSpot ? html`
 <span style="color: var(--acme-color-text-muted);">${v.perpCountLabel}</span>
 <${DS.Badge} variant="warning">Leverage up to 100×<//>
 </div>
-<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); overflow-x: auto;">
+<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); position: relative; overflow-x: auto;">
 <div style="min-width: 920px; padding: 4px 8px;">
 <${DS.Table} caption="Perpetual futures markets">
 <thead>

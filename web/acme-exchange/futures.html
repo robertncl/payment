@@ -366,7 +366,7 @@ ${v.hasClosed ? html`
 <${DS.Alert} variant="success" title="Position closed">${v.closedText}<//>
 </div>
 ` : null}
-<div id=${v.posPanelId} role="tabpanel" aria-labelledby=${v.posTabId} style="overflow-x: auto;">
+<div id=${v.posPanelId} role="tabpanel" aria-labelledby=${v.posTabId} style="position: relative; overflow-x: auto;">
 <div style="min-width: 760px; padding: 0 8px 8px;">
 ${v.showPositions ? html`
 <${DS.Table} caption="Open positions">

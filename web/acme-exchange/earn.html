@@ -185,7 +185,7 @@ return html`<div style="min-height: 100vh; background: var(--acme-color-canvas);
 ${v.hasNotice ? html`
 <${DS.Alert} variant="success" title=${v.noticeTitle}>${v.noticeText}<//>
 ` : null}
-<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); overflow-x: auto;">
+<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); position: relative; overflow-x: auto;">
 <div style="min-width: 820px; padding: 4px 8px;">
 <${DS.Table} caption="Your active subscriptions">
 <thead><tr><th scope="col">Product</th><th scope="col" class="acme-table__num">Principal</th><th scope="col" class="acme-table__num">APR</th><th scope="col" class="acme-table__num">Interest earned</th><th scope="col">Status</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">Actions</span></th></tr></thead>
@@ -219,7 +219,7 @@ ${v.noSubs ? html`<p style="margin: 0; padding: 24px 12px; color: var(--acme-col
 <div style="padding: 8px 16px 0;">
 <${DS.Tabs} tabs=${v.assetTabs} active=${v.assetFilter} on-change=${v.setAssetFilter} id-prefix="asset" label="Filter by asset"><//>
 </div>
-<div id=${v.assetPanelId} role="tabpanel" aria-labelledby=${v.assetTabId} style="overflow-x: auto;">
+<div id=${v.assetPanelId} role="tabpanel" aria-labelledby=${v.assetTabId} style="position: relative; overflow-x: auto;">
 <div style="min-width: 560px; padding: 0 8px 4px;">
 <${DS.Table} caption="Earn products">
 <thead><tr><th scope="col">Asset</th><th scope="col">Term</th><th scope="col" class="acme-table__num">APR</th><th scope="col" class="acme-table__num">Minimum</th><th scope="col"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">Select</span></th></tr></thead>
@@ -272,7 +272,7 @@ ${(v.productRows || []).map((p) => html`
 
 <section aria-labelledby="redeemed-heading" style="display: flex; flex-direction: column; gap: 16px;">
 <h2 id="redeemed-heading" style="margin: 0; font-family: var(--acme-font-sans); font-size: 28px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em;">Redeemed</h2>
-<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); overflow-x: auto;">
+<div style="background: var(--acme-color-surface-raised); border-top: 2px solid var(--acme-color-text); position: relative; overflow-x: auto;">
 <div style="min-width: 640px; padding: 4px 8px;">
 <${DS.Table} caption="Redeemed subscriptions">
 <thead><tr><th scope="col">Product</th><th scope="col" class="acme-table__num">Principal</th><th scope="col" class="acme-table__num">Interest earned</th><th scope="col">Redeemed</th></tr></thead>
