@@ -44,11 +44,11 @@ class Component extends DCLogic {
 
 function template(v) {
 return html`<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--acme-color-canvas); color: var(--acme-color-text); font-family: var(--acme-font-sans); font-size: 14px; line-height: 1.5;">
-<aside style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: 40px 56px; background: var(--acme-gray-900); color: var(--acme-gray-50);">
+<aside style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: 40px clamp(24px, 8vw, 56px); background: var(--acme-gray-900); color: var(--acme-gray-50);">
 <${DS.Wordmark} on-dark=${v.yes} href="index.html" style="font-size: 18px;"><//>
 <div style="display: flex; flex-direction: column; gap: 24px; max-width: 520px;">
 <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--acme-blue-300);">ACME Exchange</p>
-<p style="margin: 0; font-family: var(--acme-font-sans); font-size: 72px; font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance;">Every order, accounted for.</p>
+<p style="margin: 0; font-family: var(--acme-font-sans); font-size: clamp(40px, 11vw, 72px); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance;">Every order, accounted for.</p>
 <p style="margin: 0; font-size: 16px; color: var(--acme-gray-200); max-width: 46ch;">Spot pairs, perpetual futures and Earn, settled on a double-entry ledger you can audit line by line.</p>
 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; color: var(--acme-gray-100);">
 <li style="display: flex; gap: 12px; align-items: center;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--acme-blue-300);"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>4 spot pairs and 3 perpetual contracts, up to 100×</li>

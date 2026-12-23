@@ -358,7 +358,7 @@ ${(v.timeLabels || []).map((tl) => html`<span>${tl.label}</span>`)}
 <${DS.Tabs} tabs=${v.orderTabs} active=${v.ordersTab} on-change=${v.setOrdersTab} id-prefix="orders" label="Your orders"><//>
 </div>
 </div>
-<div id=${v.ordersPanelId} role="tabpanel" aria-labelledby=${v.ordersTabId} style="overflow-x: auto;">
+<div id=${v.ordersPanelId} role="tabpanel" aria-labelledby=${v.ordersTabId} style="position: relative; overflow-x: auto;">
 <div style="min-width: 720px; padding: 0 8px 8px;">
 ${v.showOpen ? html`
 <${DS.Table} caption="Open orders">

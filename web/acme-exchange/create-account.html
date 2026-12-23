@@ -44,11 +44,11 @@ class Component extends DCLogic {
 
 function template(v) {
 return html`<div style="min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--acme-color-canvas); color: var(--acme-color-text); font-family: var(--acme-font-sans); font-size: 14px; line-height: 1.5;">
-<aside style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: 40px 56px; background: var(--acme-gray-900); color: var(--acme-gray-50);">
+<aside style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; padding: 40px clamp(24px, 8vw, 56px); background: var(--acme-gray-900); color: var(--acme-gray-50);">
 <${DS.Wordmark} on-dark=${v.yes} href="index.html" style="font-size: 18px;"><//>
 <div style="display: flex; flex-direction: column; gap: 24px; max-width: 520px;">
 <p style="margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--acme-blue-300);">ACME Exchange</p>
-<p style="margin: 0; font-family: var(--acme-font-sans); font-size: 72px; font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance;">10,000 USDT to start. Nothing real at risk.</p>
+<p style="margin: 0; font-family: var(--acme-font-sans); font-size: clamp(40px, 11vw, 72px); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; text-wrap: balance;">10,000 USDT to start. Nothing real at risk.</p>
 <p style="margin: 0; font-size: 16px; color: var(--acme-gray-200); max-width: 46ch;">Every new account gets demo funds the moment it opens. Trade, go long or short, or park it in Earn.</p>
 <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 16px; color: var(--acme-gray-100);">
 <li style="display: flex; gap: 16px; align-items: baseline;"><span aria-hidden="true" style="font-family: var(--acme-font-sans); font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--acme-blue-300);">1</span><span>Create your account with an email and password.</span></li>
