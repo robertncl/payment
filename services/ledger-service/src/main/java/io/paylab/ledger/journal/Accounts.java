@@ -21,5 +21,21 @@ public final class Accounts {
         return "merchant:" + merchantId;
     }
 
+    /** Account type implied by the id's namespace; null when the id follows no known pattern. */
+    static String typeOf(String accountId) {
+        if (accountId.startsWith("payer:")) {
+            return TYPE_PAYER_WALLET;
+        }
+        if (accountId.startsWith("merchant:")) {
+            return TYPE_MERCHANT_PAYABLE;
+        }
+        return switch (accountId) {
+            case FX_PNL -> TYPE_FX_PNL;
+            case FEE_REVENUE -> TYPE_FEE_REVENUE;
+            case SETTLEMENT_CLEARING -> TYPE_SETTLEMENT_CLEARING;
+            default -> null;
+        };
+    }
+
     private Accounts() {}
 }

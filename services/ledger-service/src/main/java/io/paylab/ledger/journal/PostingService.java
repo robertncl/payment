@@ -132,6 +132,11 @@ public class PostingService {
      * Aggregates every journal line into per-account, per-currency debit/credit totals and
      * reports whether each currency nets to zero — the system-wide health check that the
      * double-entry invariant holds across all postings ever made.
+     *
+     * <p>LEFT JOIN, because a line can outlive its account row: under Seata AT a capture may see
+     * (and rely on) an account row another, still open, global transaction inserted. If that one
+     * rolls back, the row is deleted. An inner join would then drop the surviving lines from the
+     * report and show the books out of balance.
      */
     @Transactional(readOnly = true)
     public TrialBalanceReport trialBalance() {
@@ -140,15 +145,17 @@ public class PostingService {
                        SUM(CASE WHEN l.direction = 'DEBIT' THEN l.amount ELSE 0 END) AS debit_total,
                        SUM(CASE WHEN l.direction = 'CREDIT' THEN l.amount ELSE 0 END) AS credit_total
                 FROM journal_lines l
-                JOIN accounts a ON a.id = l.account_id
+                LEFT JOIN accounts a ON a.id = l.account_id
                 GROUP BY l.account_id, a.type, l.currency
                 ORDER BY l.account_id, l.currency
                 """, (rs, i) -> {
             BigDecimal debit = rs.getBigDecimal("debit_total").setScale(4, RoundingMode.UNNECESSARY);
             BigDecimal credit = rs.getBigDecimal("credit_total").setScale(4, RoundingMode.UNNECESSARY);
+            String accountId = rs.getString("account_id");
+            String type = rs.getString("type");
             return new TrialBalanceLine(
-                    rs.getString("account_id"),
-                    rs.getString("type"),
+                    accountId,
+                    type == null ? Accounts.typeOf(accountId) : type,
                     rs.getString("currency"),
                     debit,
                     credit,
