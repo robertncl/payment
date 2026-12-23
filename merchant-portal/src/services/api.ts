@@ -81,6 +81,19 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * What to tell the user when a capture or refund did not return success. Only a 4xx proves the
+ * gateway refused it. After a dropped connection, a 5xx or request_in_flight, the money may have
+ * moved, so the message must not claim otherwise; callers reload to show the real state.
+ */
+export function mutationFailure(action: 'Capture' | 'Refund', e: unknown): string {
+  if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.code !== 'request_in_flight') {
+    return `${action} refused: ${e.message}. Nothing was posted.`;
+  }
+  const why = e instanceof ApiError ? e.message : 'the gateway did not respond';
+  return `${action} not confirmed: ${why}. Check the payment’s status before trying again.`;
+}
+
 export const MERCHANT_ID = 'merchant-1';
 export const CURRENCIES = ['SGD', 'MYR', 'USD', 'EUR', 'CNY'] as const;
 export const CORRIDOR_CAP = 10000;
