@@ -204,4 +204,23 @@ class PostingServiceTest {
                 new JournalLine("b", "SGD", Direction.CREDIT, new BigDecimal("9.9999")));
         assertThrows(IllegalArgumentException.class, () -> PostingService.assertBalanced(bad));
     }
+
+    /** An account row can vanish when the global transaction that created it rolls back. */
+    @Test
+    void trialBalanceKeepsLinesWhoseAccountRowIsMissing() {
+        PostingService service = service();
+        service.postCapture(capture("pay_orphan"));
+        jdbc.update("DELETE FROM accounts WHERE id = 'payer:payer-1'");
+
+        TrialBalanceReport report = service.trialBalance();
+
+        assertTrue(report.isBalanced(), "net per currency: " + report.getNetByCurrency());
+        assertEquals(
+                "PAYER_WALLET",
+                report.getLines().stream()
+                        .filter(l -> l.getAccountId().equals("payer:payer-1"))
+                        .findFirst()
+                        .orElseThrow()
+                        .getAccountType());
+    }
 }
