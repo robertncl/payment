@@ -16,8 +16,8 @@
   "dependencies": {
     "@fontsource/inter": "5.3.2",
     "@fontsource/jetbrains-mono": "5.3.1",
-    "@umijs/max": "4.7.47",
-    "antd": "6.7.4",
+    "@umijs/max": "4.7.50",
+    "antd": "6.7.5",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
